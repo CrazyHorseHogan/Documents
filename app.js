@@ -3519,6 +3519,12 @@ loginForm.addEventListener(
 
         loginMessage.textContent = "";
 
+        // A delayed sign-in completion must not reopen a signed-out or changed session.
+        const version = gardenLoadVersion;
+        const { data: current, error: sessionError } = await supabaseClient.auth.getSession();
+        if (version !== gardenLoadVersion || sessionError || !current?.session ||
+            current.session.user?.id !== gardenSessionOwner) return;
+
         loginScreen.classList.add(
             "hidden"
         );

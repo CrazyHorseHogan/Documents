@@ -7,15 +7,15 @@ const source=fs.readFileSync(process.env.SESSION_SOURCE||path.join(__dirname,'..
 function fixture(){
  const rows=[{polygon:'A',x_cm:1,y_cm:2,unknown:{keep:true}}],plants=[{id:'A',unknown:{keep:true}}];
  const window={gardenSurveyRows:rows,gardenPlanPlants:plants,gardenDexZoneDesigner:{cancel(){cancels++;}},dispatchEvent:e=>events.push(e.type)};
- const pending=[],timers=[],events=[];let handler,sessionResolve,clears=0,draws=0,cancels=0;
+ const pending=[],timers=[],events=[];let handler,sessionResolve,signInResolve,submitHandler,clears=0,draws=0,cancels=0;
  const classes=()=>{const set=new Set(['hidden']);return {add:name=>set.add(name),remove:name=>set.delete(name),contains:name=>set.has(name),toggle(name,on){if(on)set.add(name);else set.delete(name);}};};
- const loginScreen={classList:classes()},plantPanel={classList:classes()},connectionStatus={textContent:''};
- const c=vm.createContext({window,loginScreen,plantPanel,connectionStatus,Event,plantViewFilter:'all',
+ const loginScreen={classList:classes()},plantPanel={classList:classes()},connectionStatus={textContent:''},loginMessage={textContent:''};
+ const c=vm.createContext({window,loginScreen,loginMessage,loginForm:{addEventListener:(_,cb)=>{submitHandler=cb;}},plantPanel,connectionStatus,Event,plantViewFilter:'all',
   setTimeout:cb=>timers.push(cb),cancelPlantPlacement(){cancels++;},console:{log(){},error(){}},
   gardenMap:{replaceChildren(){clears++;}},
-  document:{querySelectorAll:()=>[]},drawPlantMarker(){},drawGarden(data){draws++;window.gardenSurveyRows=data;},
+  document:{querySelectorAll:()=>[],getElementById:()=>({value:'synthetic-fixture'})},drawPlantMarker(){},drawGarden(data){draws++;window.gardenSurveyRows=data;},
   supabaseClient:{
-   auth:{onAuthStateChange(cb){handler=cb;},getSession:()=>new Promise(resolve=>{sessionResolve=resolve;})},
+   auth:{onAuthStateChange(cb){handler=cb;},signInWithPassword:()=>new Promise(resolve=>{signInResolve=resolve;}),getSession:()=>new Promise(resolve=>{sessionResolve=resolve;})},
    from(table){return {select(){return {order(){return new Promise(resolve=>pending.push({table,resolve}));}};}};}
   }
  });
@@ -28,7 +28,9 @@ function fixture(){
  vm.runInContext(source.slice(sessionStart,source.indexOf('checkLogin();',sessionStart)),c);
  const loginStart=source.indexOf('async function checkLogin()');
  vm.runInContext(source.slice(loginStart,source.indexOf('loginForm.addEventListener(',loginStart)),c);
- return {c,window,rows,plants,pending,timers,events,loginScreen,plantPanel,connectionStatus,change:(id,event='SIGNED_IN')=>handler(event,id?{user:{id}}:null),resolveSession:value=>sessionResolve(value),get clears(){return clears;},get draws(){return draws;},get cancels(){return cancels;}};
+ const formStart=source.indexOf('loginForm.addEventListener(');
+ vm.runInContext(source.slice(formStart,source.indexOf('/* =========================================\n   PLANTING GROUP CONTROL',formStart)),c);
+ return {c,window,rows,plants,pending,timers,events,loginScreen,loginMessage,plantPanel,connectionStatus,submit:()=>submitHandler({preventDefault(){}}),resolveSignIn:value=>signInResolve(value),change:(id,event='SIGNED_IN')=>handler(event,id?{user:{id}}:null),resolveSession:value=>sessionResolve(value),get clears(){return clears;},get draws(){return draws;},get cancels(){return cancels;}};
 }
 (async()=>{
  let f=fixture();const original=JSON.stringify({rows:f.rows,plants:f.plants});
@@ -58,5 +60,31 @@ function fixture(){
  f=fixture();f.change('A','INITIAL_SESSION');const checking=f.c.checkLogin();f.change(null,'SIGNED_OUT');
  f.resolveSession({data:{session:{user:{id:'A'}}}});await checking;
  assert.equal(f.pending.length,0);assert(!f.loginScreen.classList.contains('hidden'));
- console.log('Session cleanup passed: pending-read invalidation, transient view clearing, same-account refresh, deferred account reload, sign-out cancellation and stale startup-session rejection.');
+ // A delayed successful form result must validate the currently active session.
+ f=fixture();f.change('A','INITIAL_SESSION');let submitting=f.submit();f.change(null,'SIGNED_OUT');
+ f.resolveSignIn({error:null});await new Promise(resolve=>setImmediate(resolve));
+ assert.equal(f.pending.length,0,'stale sign-in success cannot restart garden loads after sign-out');
+ f.resolveSession({data:{session:null},error:null});await submitting;
+ assert(!f.loginScreen.classList.contains('hidden'));assert.equal(f.loginMessage.textContent,'');
+ // Sign-out while the additional session check is pending also wins.
+ f=fixture();f.change('A','INITIAL_SESSION');submitting=f.submit();f.resolveSignIn({error:null});
+ await new Promise(resolve=>setImmediate(resolve));f.change(null,'SIGNED_OUT');
+ f.resolveSession({data:{session:{user:{id:'A'}}},error:null});await submitting;
+ assert.equal(f.pending.length,0);assert(!f.loginScreen.classList.contains('hidden'));
+ // A failed session check or owner mismatch cannot hide the sign-in screen.
+ for(const response of [{data:{session:{user:{id:'A'}}},error:{message:'fixture failure'}},{data:{session:{user:{id:'B'}}},error:null}]){
+  f=fixture();f.change('A','INITIAL_SESSION');f.loginScreen.classList.remove('hidden');
+  submitting=f.submit();f.resolveSignIn({error:null});await new Promise(resolve=>setImmediate(resolve));
+  f.resolveSession(response);await submitting;assert.equal(f.pending.length,0);assert(!f.loginScreen.classList.contains('hidden'));
+ }
+ // A current successful sign-in still opens and loads the garden normally.
+ f=fixture();f.change('A','INITIAL_SESSION');f.loginScreen.classList.remove('hidden');
+ submitting=f.submit();f.resolveSignIn({error:null});await new Promise(resolve=>setImmediate(resolve));
+ f.resolveSession({data:{session:{user:{id:'A'}}},error:null});await new Promise(resolve=>setImmediate(resolve));
+ assert(f.loginScreen.classList.contains('hidden'));assert.equal(f.pending[0].table,'Full_Zones');
+ f.pending[0].resolve({data:[],error:null});await new Promise(resolve=>setImmediate(resolve));
+ f.pending[1].resolve({data:[],error:null});await submitting;
+ f=fixture();submitting=f.submit();f.resolveSignIn({error:{message:'synthetic failure'}});await submitting;
+ assert.equal(f.pending.length,0);assert.equal(f.loginMessage.textContent,'Email or password is incorrect.');
+ console.log('Session cleanup passed: pending-read invalidation, transient view clearing, same-account refresh, deferred account reload, sign-out cancellation, stale startup-session rejection and guarded sign-in form completion.');
 })().catch(e=>{console.error(e);process.exitCode=1;});

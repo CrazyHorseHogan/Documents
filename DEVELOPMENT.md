@@ -203,3 +203,15 @@ Verified: all root/test JS syntax, twelve Node suites and `git diff --check`. Ne
 Blocked/unverified: system and bundled Playwright Chromium binaries remain absent. No browser/visual, actual sign-in/account switch, live Supabase/RLS, Safari/touch or persistent reload verification. Before merge, use disposable accounts/fixtures to sign out/switch during delayed reads and check both views, with local saved designs retained. Do not modify production records merely to test.
 
 Next: review remaining sign-in/form and owner-local workspace transitions, authorized geometry comparison and existing row/group persistence. Keep the basic plan/section interface. No merge/deployment/data/schema writes.
+
+## 2026-11-29 — Guard delayed sign-in form completion
+
+Inspected main `4f0c31a`, current notes/instructions and open PRs #2–#4; no applicable AGENTS.md in checkout/ancestors. Continued related session/read reliability work in existing draft PR #4 (no review comments), separate from the other open PR scopes.
+
+A delayed successful password-sign-in response could hide the login screen and start a new garden load after sign-out. The form now rechecks the current session and observed owner, and rejects a changed garden generation while that check is pending, before hiding login or loading the map. Current successful sign-in and existing incorrect-credentials feedback remain. No stored data, schemas, coordinates or interface panels changed; app script version refreshed.
+
+Verified: root/test JS syntax, twelve Node suites and `git diff --check`. Expanded actual form/auth/loader fixtures with sign-out before password completion, sign-out during session verification, session-check failure/owner mismatch and a current successful login/load. The previous form fails the delayed-success regression. Tests use synthetic credentials/sessions and deferred promises; no real accounts, secrets or data accessed.
+
+Blocked/unverified: system and bundled Playwright Chromium binaries are still absent. No browser/visual, live sign-in/Supabase/RLS, Safari/touch or real account-switch verification. Before merge, use disposable accounts to delay sign-in completion and sign out during it; confirm the login screen stays visible and no map load starts. This remains scoped session/UI hardening, not a complete authorization audit.
+
+Next: owner-local workspace transitions, authorized geometry/plant comparison and existing row/group persistence. Keep the basic plan and separate illustrative section views; no dashboards, merge/deployment/data/schema writes.
