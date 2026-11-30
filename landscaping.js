@@ -7,7 +7,7 @@ const today = () => new Date().toLocaleDateString('en-CA');
 const money = n => new Intl.NumberFormat('en-IE',{style:'currency',currency:'EUR'}).format(n);
 let owner = 'guest', state = {jobs:[],projects:[],notes:[]}, selected = null, tab = 'overview', forecast = null;
 const key = () => 'gardendex.landscaping.v1.' + owner;
-function read() { try { const raw = JSON.parse(localStorage.getItem(key()) || '{}'); state = {jobs:Array.isArray(raw.jobs)?raw.jobs:[],projects:Array.isArray(raw.projects)?raw.projects:[],notes:Array.isArray(raw.notes)?raw.notes:[]}; } catch { state = {jobs:[],projects:[],notes:[]}; } seedCurrentJobs(); }
+function read() { try { const raw = JSON.parse(localStorage.getItem(key()) || '{}'); state = {...raw,jobs:Array.isArray(raw.jobs)?raw.jobs:[],projects:Array.isArray(raw.projects)?raw.projects:[],notes:Array.isArray(raw.notes)?raw.notes:[]}; } catch { state = {jobs:[],projects:[],notes:[]}; } seedCurrentJobs(); }
 function save() { try { localStorage.setItem(key(),JSON.stringify(state)); queueMicrotask(()=>{if(typeof refreshSeasonMap==='function')refreshSeasonMap();}); return true; } catch { alert('Your browser could not save this change. Export a backup before closing.'); return false; } }
 function gardenSeason(date=new Date()){
  const parts=new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/Dublin',year:'numeric',month:'numeric'}).formatToParts(date);

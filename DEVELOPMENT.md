@@ -215,3 +215,15 @@ Verified: root/test JS syntax, twelve Node suites and `git diff --check`. Expand
 Blocked/unverified: system and bundled Playwright Chromium binaries are still absent. No browser/visual, live sign-in/Supabase/RLS, Safari/touch or real account-switch verification. Before merge, use disposable accounts to delay sign-in completion and sign out during it; confirm the login screen stays visible and no map load starts. This remains scoped session/UI hardening, not a complete authorization audit.
 
 Next: owner-local workspace transitions, authorized geometry/plant comparison and existing row/group persistence. Keep the basic plan and separate illustrative section views; no dashboards, merge/deployment/data/schema writes.
+
+## 2026-11-30 — Preserve extra fields in owner-local workspace documents
+
+Inspected main `4f0c31a`, current notes/instructions and open PRs #2–#4; no applicable AGENTS.md in checkout/ancestors. Continued related owner-local/data-preservation work in existing draft PR #4 (no review comments), without duplicating the other PRs.
+
+The loaded landscaping workspace reconstructed only its known lists, so a later save (including read-time seasonal seeding) could erase additional document fields. The read path now retains those fields before normalizing known lists. Valid workspace metadata survives owner-keyed reloads and saves; missing known arrays still default as before. Refreshed the loaded script version. No main-interface changes, restored dashboards, new jobs/budget controls, geometry, measurements or schemas.
+
+Verified: all root/test JS syntax, thirteen Node suites and `git diff --check`. New fixtures execute actual workspace read/save functions with synthetic owner keys: nested unknown-field round trips, simulated automatic saves during reads, guest/account isolation, fresh-owner defaults and returning to a prior workspace. The baseline read drops fields and fails the regression. These tests cover valid documents, not malformed/unreadable workspace recovery or actual auth callback timing.
+
+Blocked/unverified: system and bundled Playwright Chromium binaries remain absent. No browser/visual, real account switching, live Supabase/RLS, Safari/touch or persistent reload verification. Before merge, use disposable local workspace documents to compare extra fields across guest/account transitions and saves. No live records were accessed or changed.
+
+Next: protect unreadable owner-workspace documents from automatic seed/save overwrites, then authorized geometry/plant comparison and existing row/group persistence. Keep the basic plan/section interface; no merge/deployment/data/schema writes.
