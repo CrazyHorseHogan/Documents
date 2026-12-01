@@ -227,3 +227,15 @@ Verified: all root/test JS syntax, thirteen Node suites and `git diff --check`. 
 Blocked/unverified: system and bundled Playwright Chromium binaries remain absent. No browser/visual, real account switching, live Supabase/RLS, Safari/touch or persistent reload verification. Before merge, use disposable local workspace documents to compare extra fields across guest/account transitions and saves. No live records were accessed or changed.
 
 Next: protect unreadable owner-workspace documents from automatic seed/save overwrites, then authorized geometry/plant comparison and existing row/group persistence. Keep the basic plan/section interface; no merge/deployment/data/schema writes.
+
+## 2026-12-01 — Protect unreadable owner-workspace storage from fallback writes
+
+Inspected main `4f0c31a`, current notes/instructions and open PRs #2–#4; no applicable AGENTS.md in checkout/ancestors. Continued relevant workspace data-safety work in draft PR #4 (no review comments), with other PR scopes unchanged.
+
+Workspace reads now distinguish a missing document from invalid JSON/root/list structure or storage-access failure. Failed reads do not seed tasks, and saves/exports cannot use the empty fallback. Write-time revalidation also catches a document that became unreadable after loading. Existing workspace view shows a compact error/retry notice; successful explicit reread resumes use. Blocked imports report failure instead of claiming success. Quota errors retain previous storage and allow retry. Unknown fields/owner keys remain preserved. No new main-interface controls, measurements, schemas or database writes; script version refreshed.
+
+Verified: all root/test JS syntax, fourteen Node suites and `git diff --check`. New synthetic fixtures execute actual read/save/render/export/import code: corrupt/blank/malformed documents, denied/one-off reads, blocked seeding/writes/empty exports, truthful blocked import, explicit recovery, quota retry, missing-document defaults and owner isolation. Baseline overwrites unreadable data and fails. These are storage/DOM fixtures, not a browser or real accounts.
+
+Blocked/unverified: system and bundled Playwright Chromium binaries remain absent. No visual, actual account switching, live garden/Supabase/RLS, Safari/touch or persistent reload verification. Retry rereads; it does not repair or replace damaged originals. Use disposable fixtures before merge. No live records changed.
+
+Next: review explicit backup restoration while retaining unreadable originals, authorized geometry/plant comparison and existing row/group persistence. Keep the basic plan/section interface; no dashboards, merge/deployment/data/schema changes.
