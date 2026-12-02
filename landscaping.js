@@ -130,7 +130,23 @@ $('ld-calc').onsubmit=e=>{e.preventDefault();const area=Number($('ld-length').va
 if(tab==='backup'){
 content.innerHTML=`<div class="ld-card"><h2>Keep your plans safe</h2><p>Download jobs, projects and plant notes from this browser. Importing replaces the current workspace after confirmation. Existing Supabase plant records are separate.</p><div class="ld-actions"><button id="ld-export" class="primary">Export workspace</button><button id="ld-import-button">Import backup</button><input id="ld-import" type="file" accept="application/json,.json" hidden></div><p id="ld-import-message" aria-live="polite"></p></div>`;
 $('ld-export').onclick=()=>{if(!workspaceAvailable()){alert(workspaceReadError);return;}const url=URL.createObjectURL(new Blob([JSON.stringify({app:'GardenDex',version:1,...state},null,2)],{type:'application/json'})),a=document.createElement('a');a.href=url;a.download='GardenDex-workspace-'+today()+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);};
-$('ld-import-button').onclick=()=>$('ld-import').click();$('ld-import').onchange=async e=>{try{const file=e.target.files[0];if(!file)return;if(file.size>5e6)throw Error('Backup is too large.');const data=JSON.parse(await file.text());if(data.app!=='GardenDex'||data.version!==1||!['jobs','projects','notes'].every(k=>Array.isArray(data[k]))||!data.jobs.every(j=>typeof j.id==='string'&&typeof j.title==='string'&&typeof j.zone==='string'&&typeof j.done==='boolean')||!data.projects.every(p=>typeof p.id==='string'&&typeof p.title==='string'&&typeof p.zone==='string'&&Number.isFinite(p.budget)&&p.budget>=0&&Number.isFinite(p.spent)&&p.spent>=0)||!data.notes.every(n=>typeof n.plantId==='string'&&typeof n.text==='string'&&typeof n.date==='string'))throw Error('This is not a valid GardenDex workspace backup.');if(!confirm('Replace this browser’s jobs, projects and notes with this backup?'))return;state={jobs:data.jobs,projects:data.projects,notes:data.notes};$('ld-import-message').textContent=save()?'Backup imported.':'Backup not imported; the previous saved workspace is unchanged.';}catch(err){$('ld-import-message').textContent=err.message;}};
+$('ld-import-button').onclick=()=>$('ld-import').click();
+$('ld-import').onchange=async e=>{
+ const importKey=key(),feedback=$('ld-import-message');
+ const changedWorkspace='Workspace changed while reading the backup. Nothing was imported. Choose the backup again for the current workspace.';
+ try{
+  const file=e.target.files[0];if(!file)return;
+  if(file.size>5e6)throw Error('Backup is too large.');
+  const text=await file.text();
+  if(key()!==importKey)throw Error(changedWorkspace);
+  const data=JSON.parse(text);
+  if(data.app!=='GardenDex'||data.version!==1||!['jobs','projects','notes'].every(k=>Array.isArray(data[k]))||!data.jobs.every(j=>typeof j.id==='string'&&typeof j.title==='string'&&typeof j.zone==='string'&&typeof j.done==='boolean')||!data.projects.every(p=>typeof p.id==='string'&&typeof p.title==='string'&&typeof p.zone==='string'&&Number.isFinite(p.budget)&&p.budget>=0&&Number.isFinite(p.spent)&&p.spent>=0)||!data.notes.every(n=>typeof n.plantId==='string'&&typeof n.text==='string'&&typeof n.date==='string'))throw Error('This is not a valid GardenDex workspace backup.');
+  if(!confirm('Replace this browser’s jobs, projects and notes with this backup?'))return;
+  if(key()!==importKey)throw Error(changedWorkspace);
+  state={...data,jobs:data.jobs,projects:data.projects,notes:data.notes};
+  feedback.textContent=save()?'Backup imported.':'Backup not imported; the previous saved workspace is unchanged.';
+ }catch(err){if(key()!==importKey)alert(changedWorkspace);else feedback.textContent=err.message;}
+};
 }
 root.querySelectorAll('[data-current-job]').forEach(el=>el.onchange=()=>{state.jobs.find(j=>j.id===el.dataset.currentJob).done=el.checked;save();render();refreshSeasonMap();});
 root.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{tab=b.dataset.go;render();});

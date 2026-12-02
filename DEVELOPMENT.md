@@ -239,3 +239,15 @@ Verified: all root/test JS syntax, fourteen Node suites and `git diff --check`. 
 Blocked/unverified: system and bundled Playwright Chromium binaries remain absent. No visual, actual account switching, live garden/Supabase/RLS, Safari/touch or persistent reload verification. Retry rereads; it does not repair or replace damaged originals. Use disposable fixtures before merge. No live records changed.
 
 Next: review explicit backup restoration while retaining unreadable originals, authorized geometry/plant comparison and existing row/group persistence. Keep the basic plan/section interface; no dashboards, merge/deployment/data/schema changes.
+
+## 2026-12-02 — Bind backup imports to their starting workspace
+
+Inspected main `4f0c31a`, current notes/instructions and open PRs #2–#4; no applicable AGENTS.md in checkout/ancestors. Continued relevant owner-local/backup data-safety work in existing draft PR #4 (no review comments), with other PR scopes unchanged.
+
+An asynchronous backup read could complete after the active account changed and overwrite that new owner's workspace. Imports now capture the starting storage key and feedback element, check the key after file reading and again after confirmation, and cancel with an explicit message if it changed. Same-owner valid imports retain additional backup fields instead of stripping them. Existing confirmation, validation and unreadable-storage guards remain; no new main-interface controls or schema/geometry changes. Refreshed the workspace script version.
+
+Verified: all root/test JS syntax, fifteen Node suites and `git diff --check`. New actual-handler fixtures cover delayed account changes, a confirmation-time change, zero cross-owner writes, same-owner metadata retention and unchanged cancelled/invalid imports. The old handler fails the cross-owner overwrite regression. Existing unreadable-storage tests still pass. No real files, accounts or records used.
+
+Blocked/unverified: system and bundled Playwright Chromium binaries remain absent. No visual, actual account switching/file-picker, live garden/Supabase/RLS, Safari/touch or persistent reload verification. Use disposable fixtures/accounts before merge. Restoring over unreadable storage remains blocked; preserving displaced originals for an explicit recovery workflow is still pending.
+
+Next: pre-import recovery preservation, authorized geometry/plant comparison and existing row/group persistence. Keep the basic plan/section interface; no dashboards, merge/deployment/data/schema writes.

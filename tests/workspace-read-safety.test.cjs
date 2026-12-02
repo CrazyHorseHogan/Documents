@@ -7,7 +7,7 @@ const source=fs.readFileSync(process.env.WORKSPACE_SOURCE||path.join(__dirname,'
 const key=owner=>'gardendex.landscaping.v1.'+owner;
 function fixture(raw,seed=true){
  const values=new Map();if(raw!==undefined)values.set(key('guest'),raw);
- const nodes=new Map(),alerts=[];let context,writes=0,seedRuns=0,downloads=0,readFails=false,nextReads=0,writeFails=false;
+ const nodes=new Map(),alerts=[];let context,writes=0,seedRuns=0,downloads=0,readFails=false,nextReads=0,writeFails=false,confirmResult=true,confirmHook=null;
  class Element{
   constructor(){this.ids=[];}
   set innerHTML(html){this.html=html;const remove=id=>{for(const child of nodes.get(id)?.ids||[])remove(child);nodes.delete(id);};this.ids.forEach(remove);this.ids=[...html.matchAll(/id="([^"]+)"/g)].map(m=>m[1]);for(const id of this.ids)nodes.set(id,new Element());}
@@ -18,7 +18,7 @@ function fixture(raw,seed=true){
  const root=new Element();
  context=vm.createContext({root,previousTab:'backup',currentJobs:()=>[],closeWorkspace(){},esc:s=>String(s),today:()=> 'synthetic',Blob,
   $:id=>nodes.get(id),document:{createElement:()=>new Element()},
-  URL:{createObjectURL:()=> 'blob:fixture',revokeObjectURL(){}},setTimeout(){},confirm:()=>true,
+  URL:{createObjectURL:()=> 'blob:fixture',revokeObjectURL(){}},setTimeout(){},confirm:()=>{confirmHook?.();return confirmResult;},
   localStorage:{getItem:k=>{if(readFails||nextReads-->0)throw Error('Denied read');return values.get(k)??null;},setItem(k,v){if(writeFails)throw Error('Quota');writes++;values.set(k,v);}},
   queueMicrotask:cb=>cb(),alert:message=>alerts.push(message),seedCurrentJobs(){seedRuns++;if(seed)context.save();}
  });
@@ -26,10 +26,12 @@ function fixture(raw,seed=true){
  vm.runInContext(source.slice(source.indexOf('function render(){'),source.indexOf('function weatherHTML()')),context);
  vm.runInContext("tab='backup';",context);
  return {values,nodes,root,alerts,read:()=>context.read(),save:()=>context.save(),render:()=>context.render(),change:next=>context.changeOwner(next),
+  confirm:value=>{confirmResult=value;},onConfirm:callback=>{confirmHook=callback;},
   failRead:value=>{readFails=value;},failNextReads:n=>{nextReads=n;},failWrite:value=>{writeFails=value;},
   get writes(){return writes;},get seedRuns(){return seedRuns;},get downloads(){return downloads;}};
 }
-(async()=>{
+module.exports={fixture,key};
+if(require.main===module)(async()=>{
  const good=JSON.stringify({jobs:[],projects:[],notes:[],extra:{keep:true}});
  for(const raw of ['', '{broken','null','[]','{"jobs":{}}','{"notes":null}','{"projects":false}']){
   const f=fixture(raw);f.read();
