@@ -251,3 +251,15 @@ Verified: all root/test JS syntax, fifteen Node suites and `git diff --check`. N
 Blocked/unverified: system and bundled Playwright Chromium binaries remain absent. No visual, actual account switching/file-picker, live garden/Supabase/RLS, Safari/touch or persistent reload verification. Use disposable fixtures/accounts before merge. Restoring over unreadable storage remains blocked; preserving displaced originals for an explicit recovery workflow is still pending.
 
 Next: pre-import recovery preservation, authorized geometry/plant comparison and existing row/group persistence. Keep the basic plan/section interface; no dashboards, merge/deployment/data/schema writes.
+
+## 2026-12-03 — Withhold self-intersecting survey outlines
+
+Inspected main `4f0c31a`, open drafts #2–#4, current notes and applicable instructions; no AGENTS.md in checkout/ancestors. Continued geometry work on existing draft PR #4 (no review comments), avoiding the navigation and standalone botanical scopes.
+
+Nonzero signed area alone allowed crossing survey boundaries. Shared survey validation now withholds self-crossing, self-touching, overlapping and backtracking rings from both the flat plan and section illustration. A derived ring handles consecutive duplicate/closing vertices for validation only; original rows, vertex order and unknown fields remain intact. Concave boundaries, either winding, collinear continuation and decimal coordinates remain supported. Existing notices explain incomplete or conflicting data and request survey review; script cache versions refreshed. No dimensions inferred or records repaired/written.
+
+Verified: syntax checks for all root/test JS, fifteen Node suites and `git diff --check`. Expanded fixtures execute actual drawGarden and section-render code, covering a crossing ring with nonzero area, unaffected sections, valid-outline restoration, unchanged rows/unknown fields and no saved-plan writes. The pre-change helper fails the crossing-ring regression. These are synthetic geometry/DOM fixtures, not a measured-survey comparison.
+
+Blocked/unverified: `/usr/bin/chromium` is present as a wrapper, but its `/usr/lib/chromium/chromium` binary and Playwright's Chromium binary are absent. No browser/visual, signed-in garden/live Supabase, Safari/touch or saved-reload verification. The guard checks supplied ring topology; it cannot detect missing records, establish physical accuracy or replace authorized survey review. No live records changed, merge or deployment.
+
+Next: compare actual survey/plant coordinates across both views with authorized signed-in access and verify touch editing on Safari. Existing row/group persistence and displaced-workspace backup recovery remain pending. Keep the basic plan/section interface and illustrative plant forms.

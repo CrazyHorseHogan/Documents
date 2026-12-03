@@ -80,10 +80,23 @@ assert.equal(JSON.parse(f.values.get(guestKey)).unknown.keep,true);
 // Never project a changed boundary after a supplied vertex becomes incomplete.
 rows[1].x_cm=null;listeners.get('gardendex:planchange')();drain();
 assert.equal(descendants(nodes.get('ps-preview')).filter(c=>c.tagName==='svg').length,0,'incomplete section has no projected outline');
-assert.match(nodes.get('ps-preview').innerHTML,/Survey incomplete/);
+assert.match(nodes.get('ps-preview').innerHTML,/Survey needs review/);
 assert.match(nodes.get('ps-notice').textContent,/1 section outline is unavailable/);
 rows[1].x_cm=1000;listeners.get('gardendex:planchange')();drain();verifyProjection(renderedPositions());
 assert(!nodes.get('ps-notice').textContent.includes('unavailable'),'valid survey reload restores the normal notice');
+// A crossing ring with nonzero area is also withheld by the actual section renderer.
+const intactRows=JSON.stringify(rows),beforeInvalidWrites=f.writes;
+[[0,7000],[1000,6000],[0,6000],[800,7000]].forEach(([x,y],i)=>{rows[i].x_cm=x;rows[i].y_cm=y;});
+const crossedRows=JSON.stringify(rows);
+listeners.get('gardendex:planchange')();drain();
+assert.equal(descendants(nodes.get('ps-preview')).filter(c=>c.tagName==='svg').length,0,'crossing section has no projected outline');
+assert.match(nodes.get('ps-preview').innerHTML,/Survey needs review/);
+assert.match(nodes.get('ps-notice').textContent,/conflicting survey data/);
+assert.equal(JSON.stringify(rows),crossedRows,'neither view repairs or rewrites survey rows');
+assert.equal(f.writes,beforeInvalidWrites,'invalid survey display does not write saved plans');
+rows.splice(0,rows.length,...JSON.parse(intactRows));listeners.get('gardendex:planchange')();drain();
+verifyProjection(renderedPositions());
+
 // Failed proposed-plan reads must stay visible instead of looking like an empty design.
 assert(nodes.has('ps-storage-warning'),'storage failure warning exists');
 const recoveredPlan=f.values.get(guestKey),writesBefore=f.writes;

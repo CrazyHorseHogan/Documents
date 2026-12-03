@@ -11,6 +11,30 @@ function toDisplay(record){
  // Retain the established SVG Y-origin conversion, not a new garden measurement.
  return {x,y:7000-y};
 }
+// Test a derived ring only; retain supplied closing/repeated vertices in the result.
+function simpleOutline(points){
+ const same=(a,b)=>a.x===b.x&&a.y===b.y;
+ const ring=points.filter((p,i)=>i===0||!same(p,points[i-1]));
+ if(ring.length>1&&same(ring[0],ring[ring.length-1]))ring.pop();
+ if(ring.length<3)return false;
+ const cross=(a,b,c)=>(b.x-a.x)*(c.y-a.y)-(b.y-a.y)*(c.x-a.x);
+ const on=(a,b,p)=>p.x>=Math.min(a.x,b.x)&&p.x<=Math.max(a.x,b.x)&&p.y>=Math.min(a.y,b.y)&&p.y<=Math.max(a.y,b.y);
+ for(let i=0;i<ring.length;i++){
+  const a=ring[i],b=ring[(i+1)%ring.length],c=ring[(i+2)%ring.length],turn=cross(a,b,c);
+  if(!Number.isFinite(turn))return false;
+  // Adjacent edges may continue straight, but cannot double back over each other.
+  if(turn===0&&((a.x-b.x)*(c.x-b.x)+(a.y-b.y)*(c.y-b.y))>0)return false;
+  for(let j=i+1;j<ring.length;j++){
+   if(j===i+1||(i===0&&j===ring.length-1))continue;
+   const c=ring[j],d=ring[(j+1)%ring.length];
+   const abC=cross(a,b,c),abD=cross(a,b,d),cdA=cross(c,d,a),cdB=cross(c,d,b);
+   if(![abC,abD,cdA,cdB].every(Number.isFinite))return false;
+   if((abC===0&&on(a,b,c))||(abD===0&&on(a,b,d))||(cdA===0&&on(c,d,a))||(cdB===0&&on(c,d,b)))return false;
+   if(((abC>0&&abD<0)||(abC<0&&abD>0))&&((cdA>0&&cdB<0)||(cdA<0&&cdB>0)))return false;
+  }
+ }
+ return true;
+}
 // Validate complete supplied sections; never repair a boundary by dropping vertices.
 function survey(rows){
  const grouped=new Map(),sections=Object.create(null),invalidSections=[];
@@ -27,7 +51,7 @@ function survey(rows){
   if(bad){invalidSections.push(name);continue;}
   points.sort((a,b)=>a.order-b.order);
   const area=points.reduce((sum,p,i)=>{const q=points[(i+1)%points.length];return sum+p.x*q.y-q.x*p.y;},0);
-  if(!Number.isFinite(area)||area===0){invalidSections.push(name);continue;}
+  if(!Number.isFinite(area)||area===0||!simpleOutline(points)){invalidSections.push(name);continue;}
   sections[name]=points;
  }
  return {sections,invalidSections,unassignedRows};

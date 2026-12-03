@@ -127,7 +127,7 @@ function drawGarden(rows) {
     const survey = window.gardenDexCoordinates.survey(rows);
     const polygons = survey.sections;
     if (survey.invalidSections.length || survey.unassignedRows) {
-        connectionStatus.textContent = 'Some survey data is incomplete; affected outlines are not shown.';
+        connectionStatus.textContent = 'Some survey data is incomplete or conflicting; affected outlines are not shown.';
     }
 
     /*
