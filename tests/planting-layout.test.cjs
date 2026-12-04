@@ -6,7 +6,13 @@ const path=require('node:path');
 const {fixture,guestKey}=require('./zone-storage.test.cjs');
 const grid={id:'grid',type:'plant',zone:'ChildrenGarden',name:'Ferns',species:'fern',count:4,spacing:1,points:[{x:500,y:500}],unknown:{keep:true}};
 const hedge={id:'hedge',type:'hedge',zone:'ChildrenGarden',name:'Holly hedge',species:'holly',count:3,spacing:1,points:[{x:100,y:100},{x:100,y:400},{x:500,y:400}]};
-const seed={features:[grid,hedge],conditions:{},allowances:{},unknown:{keep:true}};
+const pathways=[
+ {id:'straight-path',type:'path',zone:'ChildrenGarden',width:0.6,points:[{x:100,y:150},{x:700,y:800}],unknown:{keep:true}},
+ {id:'curved-path',type:'path',zone:'ChildrenGarden',width:1.2,points:[{x:150,y:200},{x:800,y:200},{x:700,y:850}],unknown:{keep:true}},
+ {id:'long-path',type:'path',zone:'ChildrenGarden',width:2,points:[{x:100.5,y:100.25},{x:200,y:700},{x:600,y:300},{x:850,y:850}],unknown:{keep:true}},
+ {id:'other-path',type:'path',zone:'BigGarden',width:1,points:[{x:100,y:100},{x:200,y:200}],unknown:{keep:true}}
+];
+const seed={features:[grid,hedge,...pathways],conditions:{},allowances:{},unknown:{keep:true}};
 const f=fixture(JSON.stringify(seed)),positions=feature=>JSON.parse(JSON.stringify(f.api.plantingPositions(feature)));
 assert.deepEqual(positions(grid),[{x:450,y:450},{x:550,y:450},{x:450,y:550},{x:550,y:550}]);
 assert.deepEqual(positions(hedge),[{x:100,y:100},{x:150,y:400},{x:500,y:400}]);
@@ -41,6 +47,34 @@ vm.runInNewContext(fs.readFileSync(path.join(__dirname,'..','garden-coordinates.
 vm.runInNewContext(fs.readFileSync(process.env.PLAN_SOURCE||path.join(__dirname,'..','plan-studio.js'),'utf8'),{window,document,DOMPoint:class{constructor(x,y){this.x=x;this.y=y;}},MutationObserver:class{observe(){}},requestAnimationFrame:cb=>callbacks.push(cb)});
 function drain(){let limit=20;while(callbacks.length){assert(limit-->0,'refresh settles');callbacks.shift()();}}
 function descendants(root){return root.children.flatMap(c=>[c,...descendants(c)]);}
+// Execute the actual flat editor draw path; capture only its SVG side effects.
+const zoneSource=fs.readFileSync(process.env.ZONE_SOURCE||path.join(__dirname,'..','zone-designer.js'),'utf8');
+function flatPath(feature){
+ const shapes=[],context=vm.createContext({points:[],features:()=>[feature],$(){return {querySelector:()=>null};},element(tag,attrs){const node={tag,attrs};shapes.push(node);return node;}});
+ vm.runInContext(zoneSource.slice(zoneSource.indexOf('function pathD('),zoneSource.indexOf('function plantingPositions(')),context);
+ vm.runInContext(zoneSource.slice(zoneSource.indexOf('function draw(){'),zoneSource.indexOf('function quantity(')),context);
+ context.draw();return shapes.find(s=>s.tag==='path').attrs;
+}
+function verifyPaths(center={x:500,y:500}){
+ const shapes=descendants(nodes.get('ps-preview'));
+ for(const feature of f.api.snapshot().features.filter(f=>f.type==='path'&&f.zone==='ChildrenGarden')){
+  const projected=shapes.find(s=>s.tagName==='path'&&s.getAttribute('data-feature-id')===feature.id);
+  assert(projected,'the section must project the same curved SVG pathway, not a straight polyline');
+  const flat=flatPath(feature);
+  assert.equal(projected.getAttribute('d'),flat.d,'same saved control points and curve commands in both views');
+  assert.equal(Number(projected.getAttribute('stroke-width')),flat['stroke-width'],'same recorded width before projection');
+  assert.equal(projected.getAttribute('stroke-linecap'),flat['stroke-linecap']);
+  assert.equal(projected.getAttribute('stroke-linejoin'),flat['stroke-linejoin']);
+  const matrix=projected.getAttribute('transform').match(/^matrix\(([^)]+)\)$/)[1].trim().split(/[,\s]+/).map(Number);
+  const [a,b,c,d,e,g]=matrix;
+  // Includes offset points across the path's width: the footprint, not just its centreline, is projected.
+  for(const p of [...feature.points,{x:300+flat['stroke-width']/2,y:500},{x:300-flat['stroke-width']/2,y:500}]){
+   assert(Math.abs(a*p.x+c*p.y+e-((p.x-center.x)-(p.y-center.y)))<1e-8,'same ground X transform');
+   assert(Math.abs(b*p.x+d*p.y+g-((p.x-center.x)+(p.y-center.y))*.48)<1e-8,'same ground Y transform');
+  }
+ }
+ assert(!shapes.some(s=>s.getAttribute('data-feature-id')==='other-path'),'another section’s pathway stays out');
+}
 function renderedPositions(){return new Map(nodes.get('ps-symbols').children.filter(c=>c.tagName==='circle').map(c=>[c.getAttribute('data-plant-id'),{x:Number(c.getAttribute('cx')),y:Number(c.getAttribute('cy'))}]));}
 function verifyProjection(flat){const groups=descendants(nodes.get('ps-preview')).filter(c=>c.tagName==='g'&&c.getAttribute('data-plant-id'));assert.equal(groups.length,8);for(const g of groups){const p=flat.get(g.getAttribute('data-plant-id'));assert(p,'each projected plant has the same plan identity');const shadow=g.children.find(c=>c.tagName==='ellipse');assert.equal(Number(shadow.getAttribute('cx'))-35,p.x-p.y);assert(Math.abs(Number(shadow.getAttribute('cy'))-15-(p.x+p.y-1000)*.48)<1e-8,'same ground projection');}}
 drain();window.openGarden3D('ChildrenGarden');drain();
@@ -57,7 +91,7 @@ delete saved[0].zone;saved.pop();listeners.get('gardendex:planchange')();drain()
 assert.deepEqual(flat.get('existing'),{x:200,y:200},'saved survey Y transform applied once');
 assert.deepEqual(flat.get('grid:0'),{x:450,y:450});
 assert.equal(nodes.get('ps-symbols').children.filter(c=>c.tagName==='text').length,3,'one label per group plus existing plant');
-nodes.get('ps-3d').onclick();verifyProjection(flat);
+nodes.get('ps-3d').onclick();verifyProjection(flat);verifyPaths();
 assert.equal(descendants(nodes.get('ps-preview')).filter(c=>c.tagName==='text').length,3);
 assert.match(descendants(nodes.get('ps-preview')).find(c=>c.tagName==='p').textContent,/heights and plant forms are illustrative/);
 // Missing/blank coordinates must never create a false marker in either view.
@@ -77,6 +111,19 @@ f.api.update(d=>{d.features[0].points[0].x+=100;});listeners.get('gardendex:plan
 flat=renderedPositions();assert.deepEqual(flat.get('grid:0'),{x:550,y:450});verifyProjection(flat);
 assert.equal(JSON.parse(f.values.get(guestKey)).features[0].unknown.keep,true);
 assert.equal(JSON.parse(f.values.get(guestKey)).unknown.keep,true);
+const beforePathEdit=f.api.snapshot();
+f.api.update(d=>{const p=d.features.find(f=>f.id==='curved-path');p.points=p.points.map(point=>({...point,x:point.x+25,y:point.y+15}));});
+const updatedPaths=f.values.get(guestKey),pathWrites=f.writes;
+listeners.get('gardendex:planchange')();drain();verifyPaths();
+nodes.get('ps-2d').onclick();drain();nodes.get('ps-3d').onclick();drain();verifyPaths();
+assert.equal(f.values.get(guestKey),updatedPaths,'view switches do not alter saved pathways');
+assert.equal(f.writes,pathWrites,'path projection never saves');
+rows.forEach(row=>{row.x_cm+=120;row.y_cm-=240;});
+listeners.get('gardendex:planchange')();drain();verifyPaths({x:620,y:740});
+rows.forEach(row=>{row.x_cm-=120;row.y_cm+=240;});
+listeners.get('gardendex:planchange')();drain();verifyPaths();
+assert.equal(f.writes,pathWrites,'changed survey origin only redraws the projection');
+assert.deepEqual(f.api.snapshot().features.find(f=>f.id==='curved-path').unknown,beforePathEdit.features.find(f=>f.id==='curved-path').unknown);
 // Never project a changed boundary after a supplied vertex becomes incomplete.
 rows[1].x_cm=null;listeners.get('gardendex:planchange')();drain();
 assert.equal(descendants(nodes.get('ps-preview')).filter(c=>c.tagName==='svg').length,0,'incomplete section has no projected outline');
@@ -134,4 +181,4 @@ assert(!body.classList.contains('ps-editing'));assert(!f.nodes.has('zd-finish'),
 nodes.get('ps-2d').onclick();drain();assert.equal(nodes.get('ps-add').textContent,'+ Edit plan');
 assert.equal(f.writes,beforeCloseWrites);assert.equal(f.values.get(guestKey),beforeClose);
 assert.equal(JSON.stringify({rows,saved}),originals,'existing plants and survey rows unchanged');
-console.log('Planting layout passed: grid/hedge geometry, invalid-data guards, matching 2D/projected positions, grouped labels, saved move, persistent storage-failure warnings, read-only recovery and unchanged source data.');
+console.log('Planting layout passed: shared pathway curves/projected widths, grid/hedge geometry, invalid-data guards, matching 2D/projected positions, grouped labels, saved move, persistent storage-failure warnings, read-only recovery and unchanged source data.');

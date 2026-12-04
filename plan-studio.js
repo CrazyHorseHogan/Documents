@@ -36,7 +36,16 @@ function draw3D(){preview.replaceChildren();if(section==='WholeGarden'){preview.
  const all=pts.map(p=>project(p)),minX=Math.min(...all.map(p=>p.x)),maxX=Math.max(...all.map(p=>p.x)),minY=Math.min(...all.map(p=>p.y))-700,maxY=Math.max(...all.map(p=>p.y));
  const svg=el('svg',{viewBox:`${minX-250} ${minY-150} ${maxX-minX+500} ${maxY-minY+450}`,role:'img','aria-label':names[section]+' projected three-dimensional illustration'},preview);
  const ground=pts.map(p=>project(p));el('polygon',{points:ground.map(p=>`${p.x},${p.y+60}`).join(' '),fill:'#d2cebc'},svg);el('polygon',{points:ground.map(p=>`${p.x},${p.y}`).join(' '),fill:section==='Driveway'?'#d8d8d2':section==='Bark'?'#c4af92':'#dbe4cb',stroke:'#9baf95','stroke-width':8},svg);
- for(const f of plan()?.features||[]){if(f.zone!==section||!['bed','path'].includes(f.type))continue;const ps=f.points.map(p=>project(p,f.type==='bed'?40:0));el(f.type==='bed'?'polygon':'polyline',{points:ps.map(p=>`${p.x},${p.y}`).join(' '),fill:f.type==='bed'?'#b89b77':'none',stroke:f.type==='bed'?'#8d765a':'#c7bfa8','stroke-width':f.type==='path'?f.width*100:12,'stroke-linejoin':'round'},svg);}
+ // Project the same path and its width together; joining control points changes the route.
+ const origin=project({x:0,y:0}),groundTransform=`matrix(1 .48 -1 .48 ${origin.x} ${origin.y})`;
+ for(const f of plan()?.features||[]){
+  if(f.zone!==section||!['bed','path'].includes(f.type))continue;
+  if(f.type==='path'){
+   el('path',{d:api().pathD(f.points),transform:groundTransform,fill:'none',stroke:'#c7bfa8','stroke-width':f.width*100,'stroke-linecap':'round','stroke-linejoin':'round','data-feature-id':f.id},svg);
+  }else{
+   const ps=f.points.map(p=>project(p,40));el('polygon',{points:ps.map(p=>`${p.x},${p.y}`).join(' '),fill:'#b89b77',stroke:'#8d765a','stroke-width':12,'stroke-linejoin':'round'},svg);
+  }
+ }
  const labelled=new Set();
  for(const p of entries().filter(inSection).sort((a,b)=>project(a).y-project(b).y)){const tree=/tree|conifer/i.test(p.type),h=tree?420:85,at=project(p),c=colour(p.species);const plantGroup=el('g',{'data-plant-id':p.id},svg);el('ellipse',{cx:at.x+35,cy:at.y+15,rx:tree?130:45,ry:tree?55:20,fill:'#536d4020'},plantGroup);if(tree)el('line',{x1:at.x,y1:at.y,x2:at.x,y2:at.y-h,stroke:'#8c7c65','stroke-width':20},plantGroup);if(tree){
  const conifer=/conifer/i.test(p.type);

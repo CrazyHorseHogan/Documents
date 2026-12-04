@@ -106,7 +106,7 @@ window.gardenDexZoneDesigner={
  edit(id){renderControls();edit(id);},
  start(type,species){start(type);if(species&&$('zd-species'))$('zd-species').value=species;},
  cancel:cancelPlacement,
- zones,plants,plantingPositions
+ zones,plants,plantingPositions,pathD
 };
 function sync(){const active=document.body.dataset.gdView==='garden';panel.hidden=!active;if(!active){mode='';points=[];}const page=document.querySelector('.gd-plan-page');if(page&&!page.querySelector('#zd-plan-budget')){const b=document.createElement('button');b.id='zd-plan-budget';b.className='gd-amber';b.textContent='Open itemised zone budget';b.onclick=budget;page.insertBefore(b,page.children[2]||null);}if(active&&stateOwner!==key()){stateOwner=key();focusZone(zone);}}
 new MutationObserver(sync).observe(document.body,{attributes:true,attributeFilter:['data-gd-view'],childList:true,subtree:true});

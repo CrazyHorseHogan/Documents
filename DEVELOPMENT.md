@@ -263,3 +263,15 @@ Verified: syntax checks for all root/test JS, fifteen Node suites and `git diff 
 Blocked/unverified: `/usr/bin/chromium` is present as a wrapper, but its `/usr/lib/chromium/chromium` binary and Playwright's Chromium binary are absent. No browser/visual, signed-in garden/live Supabase, Safari/touch or saved-reload verification. The guard checks supplied ring topology; it cannot detect missing records, establish physical accuracy or replace authorized survey review. No live records changed, merge or deployment.
 
 Next: compare actual survey/plant coordinates across both views with authorized signed-in access and verify touch editing on Safari. Existing row/group persistence and displaced-workspace backup recovery remain pending. Keep the basic plan/section interface and illustrative plant forms.
+
+## 2026-12-04 — Match pathway curves between plan and section views
+
+Inspected main `4f0c31a`, open drafts #2–#4, notes and applicable instructions; no AGENTS.md in checkout/ancestors. Continued related geometry work on `codex/matching-planting-layout` / draft PR #4 (no review comments), without duplicating #3's navigation fix or #2's standalone prototype.
+
+The flat editor smooths saved pathway control points, but the section illustration joined them with straight segments and an unprojected stroke width. Exposed the existing read-only path-command helper and reused it in the section view. One ground-plane SVG matrix now projects the curve and its recorded width/caps/joins together. Saved points, widths, extra fields and existing bed rendering remain unchanged; script cache versions refreshed. No new UI, inferred dimensions, plant heights or data/schema writes. Path quantity calculations remain the existing control-route approximation.
+
+Verified: syntax checks for all root/test JS, fifteen Node suites and `git diff --check`. Expanded actual-editor/section-render fixtures compare straight, three-point and four-point decimal pathways, width footprint transforms, offset survey origins, section filtering, changed points, view switches and zero render-time storage writes. The pre-change section renderer fails the shared-curve regression. These are synthetic SVG/DOM checks, not browser rendering or actual survey verification.
+
+Blocked/unverified: system Chromium wrapper exists, but its browser binary and Playwright's Chromium binary are absent (checked this run). No visual, signed-in garden/live Supabase, Safari/touch or saved-reload verification. Before merge, compare curved paths and widths in both views using a disposable signed-in plan on Safari. No live records changed, merge or deployment.
+
+Next: authorized survey/plant comparison and Safari touch editing; then review readable plant labels at phone scale. Existing row/group persistence and displaced-workspace backup recovery remain pending. Keep the basic plan and separate illustrative section views.
