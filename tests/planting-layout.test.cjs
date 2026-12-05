@@ -94,6 +94,33 @@ assert.equal(nodes.get('ps-symbols').children.filter(c=>c.tagName==='text').leng
 nodes.get('ps-3d').onclick();verifyProjection(flat);verifyPaths();
 assert.equal(descendants(nodes.get('ps-preview')).filter(c=>c.tagName==='text').length,3);
 assert.match(descendants(nodes.get('ps-preview')).find(c=>c.tagName==='p').textContent,/heights and plant forms are illustrative/);
+// Group labels must stay on the same visible member despite projected depth sorting.
+const originalHedgePoints=JSON.parse(JSON.stringify(f.api.snapshot().features.find(p=>p.id==='hedge').points));
+function verifyHedgeLabel(id){
+ const at=renderedPositions().get(id);
+ assert(at,'the label anchor is a visible flat-plan member');
+ const flatLabel=nodes.get('ps-symbols').children.find(c=>c.tagName==='text'&&c.textContent==='Holly × 3');
+ assert.equal(Number(flatLabel.getAttribute('x')),at.x+46);
+ assert.equal(Number(flatLabel.getAttribute('y')),at.y+12);
+ const groups=descendants(nodes.get('ps-preview')).filter(c=>c.tagName==='g'&&c.children.some(t=>t.tagName==='text'&&t.textContent==='Holly × 3'));
+ assert.equal(groups.length,1,'one label for the whole group');
+ assert.equal(groups[0].getAttribute('data-plant-id'),id,'the section label stays on the same member as the flat plan');
+ const depths=descendants(nodes.get('ps-preview')).filter(c=>c.tagName==='g'&&c.getAttribute('data-plant-id')).map(g=>Number(g.children.find(c=>c.tagName==='ellipse').getAttribute('cy')));
+ assert.deepEqual(depths,[...depths].sort((a,b)=>a-b),'label anchoring preserves back-to-front plant drawing');
+}
+for(const [points,id] of [
+ [[...originalHedgePoints].reverse(),'hedge:0'],
+ [[{x:1500,y:1500},{x:100,y:100}],'hedge:1'] // first member outside the selected outline
+]){
+ f.api.update(d=>{d.features.find(p=>p.id==='hedge').points=points;});
+ const stored=f.values.get(guestKey),writes=f.writes;
+ listeners.get('gardendex:planchange')();drain();verifyHedgeLabel(id);
+ nodes.get('ps-2d').onclick();drain();nodes.get('ps-3d').onclick();drain();verifyHedgeLabel(id);
+ assert.equal(f.writes,writes,'label selection and view switches do not save');
+ assert.equal(f.values.get(guestKey),stored,'saved group data remains unchanged by rendering');
+}
+f.api.update(d=>{d.features.find(p=>p.id==='hedge').points=originalHedgePoints;});
+listeners.get('gardendex:planchange')();drain();verifyHedgeLabel('hedge:0');
 // Missing/blank coordinates must never create a false marker in either view.
 saved.push({id:'missing-x',x_cm:null,y_cm:6800,unknown:'retain'},
  {id:'blank-y',x_cm:200,y_cm:' '},
@@ -181,4 +208,4 @@ assert(!body.classList.contains('ps-editing'));assert(!f.nodes.has('zd-finish'),
 nodes.get('ps-2d').onclick();drain();assert.equal(nodes.get('ps-add').textContent,'+ Edit plan');
 assert.equal(f.writes,beforeCloseWrites);assert.equal(f.values.get(guestKey),beforeClose);
 assert.equal(JSON.stringify({rows,saved}),originals,'existing plants and survey rows unchanged');
-console.log('Planting layout passed: shared pathway curves/projected widths, grid/hedge geometry, invalid-data guards, matching 2D/projected positions, grouped labels, saved move, persistent storage-failure warnings, read-only recovery and unchanged source data.');
+console.log('Planting layout passed: shared pathway curves/projected widths, grid/hedge geometry, invalid-data guards, matching 2D/projected positions, consistent group label anchors, saved move, persistent storage-failure warnings, read-only recovery and unchanged source data.');

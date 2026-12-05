@@ -275,3 +275,15 @@ Verified: syntax checks for all root/test JS, fifteen Node suites and `git diff 
 Blocked/unverified: system Chromium wrapper exists, but its browser binary and Playwright's Chromium binary are absent (checked this run). No visual, signed-in garden/live Supabase, Safari/touch or saved-reload verification. Before merge, compare curved paths and widths in both views using a disposable signed-in plan on Safari. No live records changed, merge or deployment.
 
 Next: authorized survey/plant comparison and Safari touch editing; then review readable plant labels at phone scale. Existing row/group persistence and displaced-workspace backup recovery remain pending. Keep the basic plan and separate illustrative section views.
+
+## 2026-12-05 — Keep group labels anchored consistently across views
+
+Inspected main `4f0c31a`, open drafts #2–#4, notes and applicable instructions; no AGENTS.md in checkout/ancestors. Continued related plan/section consistency work in existing draft PR #4 (no review comments), separate from navigation #3 and botanical prototype #2.
+
+The section's depth sort selected a different group-label member from the flat plan for reverse-running hedges. Both renderers now select one shared-rule anchor from visible members before drawing-order sorting. Labels stay attached to the same member across views, including when earlier members fall outside the selected outline. Back-to-front plant drawing, symbol positions, label text/quantities and saved records remain unchanged; script version refreshed. No new panels, inferred dimensions/heights or data/schema writes.
+
+Verified: syntax checks for all root/test JS, fifteen Node suites and `git diff --check`. Expanded actual studio-render fixtures reproduce reversed-hedge label drift (pre-change member 2 versus plan member 0), cover the first member being outside the section, repeated view switches, original-anchor restoration, retained depth order and unchanged raw storage/no render-time writes. These are synthetic SVG/DOM tests, not visual layout verification or overlap/readability measurements.
+
+Blocked/unverified: system Chromium wrapper exists, but its browser binary and Playwright's Chromium binary are absent (checked this run). No visual, signed-in garden/live Supabase, Safari/touch or saved-reload verification. Before merge, compare labels on a reverse-running hedge between both views on a disposable signed-in plan. Actual phone-scale label overlap remains unverified. No live records changed, merge or deployment.
+
+Next: authorized survey/plant comparison and Safari touch editing; then phone-scale label readability. Existing row/group persistence and displaced-workspace backup recovery remain pending. Keep the basic plan and separate illustrative section views.

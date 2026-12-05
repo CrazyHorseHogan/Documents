@@ -23,10 +23,16 @@ function locationNotice(){const count=missingLocations();return count?` · ${cou
 function entries(){const saved=savedPlants().flatMap(p=>{const position=window.gardenDexCoordinates.toDisplay(p);return position?[{id:String(p.id),name:p.common_name||p.species||'Plant',species:p.species||p.common_name||'Plant',x:position.x,y:position.y,type:p.plant_type||'Plant',zone:p.zone,existing:true}]:[];});const proposed=(plan()?.features||[]).filter(f=>f.type==='plant'||f.type==='hedge').flatMap(f=>{const plant=api().plants.find(p=>p.id===f.species);return api().plantingPositions(f).map((point,index)=>({id:f.id+':'+index,groupId:f.id,name:plant?.name||f.name,species:plant?.species||f.name,x:point.x,y:point.y,type:'Plant group',zone:f.zone,count:f.count}));});return [...saved,...proposed].filter(p=>Number.isFinite(p.x)&&Number.isFinite(p.y));}
 function inSection(p){if(section==='WholeGarden')return true;const poly=map.querySelector(`.map-polygon[data-polygon="${section}"]`);return window.gardenDexCoordinates.containsPoint(poly,p);}
 function el(tag,attrs,parent){const e=document.createElementNS(ns,tag);for(const [k,v]of Object.entries(attrs))e.setAttribute(k,v);parent.append(e);return e;}
+// Choose group label anchors before any drawing-order sort, using visible members only.
+function labelAnchors(list){
+ const groups=new Set(),anchors=new Set();
+ for(const p of list){if(p.groupId){if(groups.has(p.groupId))continue;groups.add(p.groupId);}anchors.add(p);}
+ return anchors;
+}
 function flatten(){
  map.querySelector('#ps-symbols')?.remove();const g=el('g',{id:'ps-symbols','pointer-events':'none'},map),list=entries().filter(inSection);
- const labelled=new Set();
- for(const p of list){const c=colour(p.species),r=/tree|conifer/i.test(p.type)?75:34;el('circle',{cx:p.x,cy:p.y,r,fill:c,stroke:'#fff','stroke-width':5,'data-plant-id':p.id},g);if(p.groupId&&labelled.has(p.groupId))continue;labelled.add(p.groupId||p.id);const t=el('text',{x:p.x+r+12,y:p.y+12,'font-size':36,fill:'#304d49','paint-order':'stroke',stroke:'#fff','stroke-width':5,'stroke-linejoin':'round'},g);t.textContent=p.name+(p.count?' × '+p.count:'');}
+ const anchors=labelAnchors(list);
+ for(const p of list){const c=colour(p.species),r=/tree|conifer/i.test(p.type)?75:34;el('circle',{cx:p.x,cy:p.y,r,fill:c,stroke:'#fff','stroke-width':5,'data-plant-id':p.id},g);if(!anchors.has(p))continue;const t=el('text',{x:p.x+r+12,y:p.y+12,'font-size':36,fill:'#304d49','paint-order':'stroke',stroke:'#fff','stroke-width':5,'stroke-linejoin':'round'},g);t.textContent=p.name+(p.count?' × '+p.count:'');}
  const unique=[...new Map(list.map(p=>[p.species,p])).values()];key.innerHTML='<button id="ps-close-key">Close ×</button><h2>Plant key</h2>'+unique.map(p=>`<p><i style="background:${colour(p.species)}"></i><span>${esc(p.name)}<small>${esc(p.species)}</small></span></p>`).join('')+(unique.length?'':'<p>Saved plants will appear here when your garden loads.</p>');$('ps-close-key').onclick=toggleKey;
  if(!window.gardenSurveyRows?.length)notice.textContent='Sign in to load your established garden dimensions. No example measurements are used.';else {const survey=window.gardenDexCoordinates.survey(window.gardenSurveyRows),count=survey.invalidSections.length;notice.textContent='Measured ground plan · plant symbols are not mature canopy sizes'+(count?` · ${count} section outline${count===1?' is':'s are'} unavailable: incomplete or conflicting survey data.`:'')+(survey.unassignedRows?' · Some survey rows have no section.':'')+locationNotice();}
 }
@@ -46,13 +52,13 @@ function draw3D(){preview.replaceChildren();if(section==='WholeGarden'){preview.
    const ps=f.points.map(p=>project(p,40));el('polygon',{points:ps.map(p=>`${p.x},${p.y}`).join(' '),fill:'#b89b77',stroke:'#8d765a','stroke-width':12,'stroke-linejoin':'round'},svg);
   }
  }
- const labelled=new Set();
- for(const p of entries().filter(inSection).sort((a,b)=>project(a).y-project(b).y)){const tree=/tree|conifer/i.test(p.type),h=tree?420:85,at=project(p),c=colour(p.species);const plantGroup=el('g',{'data-plant-id':p.id},svg);el('ellipse',{cx:at.x+35,cy:at.y+15,rx:tree?130:45,ry:tree?55:20,fill:'#536d4020'},plantGroup);if(tree)el('line',{x1:at.x,y1:at.y,x2:at.x,y2:at.y-h,stroke:'#8c7c65','stroke-width':20},plantGroup);if(tree){
+ const list=entries().filter(inSection),anchors=labelAnchors(list);
+ for(const p of list.sort((a,b)=>project(a).y-project(b).y)){const tree=/tree|conifer/i.test(p.type),h=tree?420:85,at=project(p),c=colour(p.species);const plantGroup=el('g',{'data-plant-id':p.id},svg);el('ellipse',{cx:at.x+35,cy:at.y+15,rx:tree?130:45,ry:tree?55:20,fill:'#536d4020'},plantGroup);if(tree)el('line',{x1:at.x,y1:at.y,x2:at.x,y2:at.y-h,stroke:'#8c7c65','stroke-width':20},plantGroup);if(tree){
  const conifer=/conifer/i.test(p.type);
  if(conifer){for(let k=0;k<3;k++){const y=at.y-150-k*110,w=150-k*28;el('polygon',{points:`${at.x-w},${y} ${at.x},${y-240} ${at.x+w},${y}`,fill:c,stroke:'#47634d','stroke-width':3},plantGroup);}}
  else{el('ellipse',{cx:at.x+12,cy:at.y-h+35,rx:155,ry:135,fill:'#47634d',opacity:'.8'},plantGroup);for(let k=0;k<5;k++){const a=k*Math.PI*2/5;el('ellipse',{cx:at.x+Math.cos(a)*65,cy:at.y-h+Math.sin(a)*55,rx:92,ry:100,fill:c,stroke:'#ffffff45','stroke-width':4},plantGroup);}el('ellipse',{cx:at.x-40,cy:at.y-h-45,rx:75,ry:65,fill:'#ffffff',opacity:'.13'},plantGroup);}}
  else{el('ellipse',{cx:at.x,cy:at.y-h,rx:55,ry:43,fill:c,stroke:'#ffffff90','stroke-width':4},plantGroup);for(let k=0;k<3;k++)el('ellipse',{cx:at.x-25+k*25,cy:at.y-h-15,rx:25,ry:30,fill:c,stroke:'#ffffff55','stroke-width':2},plantGroup);}
-if(p.groupId&&labelled.has(p.groupId))continue;labelled.add(p.groupId||p.id);
+if(!anchors.has(p))continue;
 const t=el('text',{x:at.x,y:at.y+65,'text-anchor':'middle','font-size':38,fill:'#36534d'},plantGroup);t.textContent=p.name+(p.count?' × '+p.count:'');}
  const note=document.createElement('p');note.className='ps-preview-note';note.textContent='3D illustration · measured ground outline and saved positions; heights and plant forms are illustrative. Not a finished photorealistic render.'+locationNotice();preview.append(note);
 }
