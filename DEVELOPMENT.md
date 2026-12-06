@@ -287,3 +287,15 @@ Verified: syntax checks for all root/test JS, fifteen Node suites and `git diff 
 Blocked/unverified: system Chromium wrapper exists, but its browser binary and Playwright's Chromium binary are absent (checked this run). No visual, signed-in garden/live Supabase, Safari/touch or saved-reload verification. Before merge, compare labels on a reverse-running hedge between both views on a disposable signed-in plan. Actual phone-scale label overlap remains unverified. No live records changed, merge or deployment.
 
 Next: authorized survey/plant comparison and Safari touch editing; then phone-scale label readability. Existing row/group persistence and displaced-workspace backup recovery remain pending. Keep the basic plan and separate illustrative section views.
+
+## 2026-12-06 — Read numeric-string pathway coordinates safely
+
+Inspected main `4f0c31a`, open drafts #2–#4, notes and applicable instructions; no AGENTS.md in checkout/ancestors. Continued shared path geometry/data-safety work on existing draft PR #4 (no review comments), without duplicating navigation #3 or standalone botanical #2.
+
+The shared curve helper concatenated numeric-string coordinates before calculating midpoints, producing distorted or NaN commands. It now builds commands from validated numeric copies, accepting finite numbers/nonblank numeric strings and retaining genuine zero/decimals. Invalid points return no route commands rather than becoming guessed zeroes or partial routes. Original points, coordinate strings and unknown fields are untouched. Both flat and projected renderers already use this helper; script version refreshed. No dimensions inferred, new UI, stored-data/schema writes or quantity-calculation changes.
+
+Verified: syntax checks for all root/test JS, sixteen Node suites and `git diff --check`. New actual-helper tests check literal expected decimal curve commands, plain/padded strings, mixed types, single-point previews, missing/blank/non-finite/invalid values, sparse arrays and unchanged raw records. Pre-change code fails numeric-string midpoint regression. Actual flat/section render fixtures also cover a saved string-coordinate path and preserve its metadata. These are synthetic Node SVG/DOM/storage checks, not browser or actual-survey verification.
+
+Blocked/unverified: system Chromium wrapper exists, but its browser binary and Playwright's Chromium binary are absent (checked this run). No visual, signed-in garden/live Supabase, Safari/touch or saved-reload verification. This guards curve command generation, not all malformed-feature editing/quantity paths; invalid-route recovery feedback still needs review. No live records changed, merge or deployment.
+
+Next: authorized survey/plant comparison and Safari touch editing; then phone-scale label readability and invalid-feature feedback. Existing row/group persistence and displaced-workspace backup recovery remain pending. Keep the basic plan and separate illustrative section views.

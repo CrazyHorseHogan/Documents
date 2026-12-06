@@ -10,6 +10,7 @@ const pathways=[
  {id:'straight-path',type:'path',zone:'ChildrenGarden',width:0.6,points:[{x:100,y:150},{x:700,y:800}],unknown:{keep:true}},
  {id:'curved-path',type:'path',zone:'ChildrenGarden',width:1.2,points:[{x:150,y:200},{x:800,y:200},{x:700,y:850}],unknown:{keep:true}},
  {id:'long-path',type:'path',zone:'ChildrenGarden',width:2,points:[{x:100.5,y:100.25},{x:200,y:700},{x:600,y:300},{x:850,y:850}],unknown:{keep:true}},
+ {id:'string-path',type:'path',zone:'ChildrenGarden',width:1.2,points:[{x:'100.5',y:'100.25',extra:{keep:true}},{x:'200',y:'700'},{x:'600',y:'300'},{x:'850',y:'850'}],unknown:{keep:true}},
  {id:'other-path',type:'path',zone:'BigGarden',width:1,points:[{x:100,y:100},{x:200,y:200}],unknown:{keep:true}}
 ];
 const seed={features:[grid,hedge,...pathways],conditions:{},allowances:{},unknown:{keep:true}};
@@ -208,4 +209,5 @@ assert(!body.classList.contains('ps-editing'));assert(!f.nodes.has('zd-finish'),
 nodes.get('ps-2d').onclick();drain();assert.equal(nodes.get('ps-add').textContent,'+ Edit plan');
 assert.equal(f.writes,beforeCloseWrites);assert.equal(f.values.get(guestKey),beforeClose);
 assert.equal(JSON.stringify({rows,saved}),originals,'existing plants and survey rows unchanged');
+assert.deepEqual(JSON.parse(f.values.get(guestKey)).features.find(p=>p.id==='string-path'),pathways.find(p=>p.id==='string-path'),'both renderers preserve saved coordinate strings and unknown fields');
 console.log('Planting layout passed: shared pathway curves/projected widths, grid/hedge geometry, invalid-data guards, matching 2D/projected positions, consistent group label anchors, saved move, persistent storage-failure warnings, read-only recovery and unchanged source data.');

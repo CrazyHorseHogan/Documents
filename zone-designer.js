@@ -58,7 +58,21 @@ $('garden-map')?.addEventListener('click',e=>{if(!mode)return;e.preventDefault()
  }
  points.push({x:q.x,y:q.y});if(mode==='bed'&&points.length>2)points=points.slice(-2);if((mode==='plant'||mode==='furniture')&&points.length>1)points=points.slice(-1);draw();if($('zd-draw-status'))$('zd-draw-status').textContent=points.length+' point(s) placed. Save when ready.';},true);
 function finish(){const min=['plant','furniture'].includes(mode)?1:2;if(points.length<min){message('Add '+min+' point(s) on the map first.');return;}if((mode==='path'||mode==='hedge')&&length(points)<.1){message('Draw a route at least 0.1 m long.');return;}const f={id:crypto.randomUUID(),zone,type:mode,name:$('zd-name').value.trim()||mode,points:points.slice(),price:null,source:'',priceDate:'',labour:null};if(mode==='furniture'){f.item=$('zd-item').value;f.name=$('zd-name').value.trim()==='furniture'?f.item:f.name;f.count=1;}if(mode==='path'){f.width=number('zd-width');if(!f.width){message('Enter a positive path width.');return;}f.surface=$('zd-surface').value;}if(mode==='plant'||mode==='hedge'){f.species=$('zd-species').value;f.spacing=number('zd-spacing');if(!f.spacing){message('Enter a positive spacing.');return;}f.count=mode==='plant'?Math.min(200,Math.max(1,Math.round(number('zd-count')))):Math.ceil(length(points)/f.spacing)+1;}if(mode==='bed'){f.depth=number('zd-depth');f.palette=$('zd-colour').value;const [a,b]=points;f.points=[a,{x:b.x,y:a.y},b,{x:a.x,y:b.y}];if(area(f.points)<.05){message('Choose a larger bed footprint.');return;}}const d=read();d.features.push(f);if(save(d)){mode='';points=[];draw();renderControls();edit(f.id);message('Proposed feature saved. Add prices to include it in the budget.');}}
-function pathD(p){if(!p.length)return '';if(p.length===2)return `M${p[0].x},${p[0].y} L${p[1].x},${p[1].y}`;let d=`M${p[0].x},${p[0].y}`;for(let i=1;i<p.length-1;i++){const next=p[i+1];d+=` Q${p[i].x},${p[i].y} ${(p[i].x+next.x)/2},${(p[i].y+next.y)/2}`;}return d+` L${p[p.length-1].x},${p[p.length-1].y}`;}
+// Build commands from numeric copies; saved strings/metadata are never rewritten.
+function pathD(points){
+ if(!Array.isArray(points))return '';
+ const numeric=v=>(typeof v==='number'||typeof v==='string'&&v.trim()!=='')&&Number.isFinite(Number(v));
+ const p=[];
+ for(const point of points){
+  if(!point||!numeric(point.x)||!numeric(point.y))return '';
+  p.push({x:Number(point.x),y:Number(point.y)});
+ }
+ if(!p.length)return '';
+ if(p.length===2)return `M${p[0].x},${p[0].y} L${p[1].x},${p[1].y}`;
+ let d=`M${p[0].x},${p[0].y}`;
+ for(let i=1;i<p.length-1;i++){const next=p[i+1];d+=` Q${p[i].x},${p[i].y} ${(p[i].x+next.x)/2},${(p[i].y+next.y)/2}`;}
+ return d+` L${p[p.length-1].x},${p[p.length-1].y}`;
+}
 // Rendering only: derive positions from saved points/count/spacing without changing records.
 function plantingPositions(feature){
  if(!feature||!['plant','hedge'].includes(feature.type))return [];
