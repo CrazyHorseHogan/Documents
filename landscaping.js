@@ -7,8 +7,29 @@ const today = () => new Date().toLocaleDateString('en-CA');
 const money = n => new Intl.NumberFormat('en-IE',{style:'currency',currency:'EUR'}).format(n);
 let owner = 'guest', state = {jobs:[],projects:[],notes:[]}, selected = null, tab = 'overview', forecast = null;
 const key = () => 'gardendex.landscaping.v1.' + owner;
-function read() { try { const raw = JSON.parse(localStorage.getItem(key()) || '{}'); state = {jobs:Array.isArray(raw.jobs)?raw.jobs:[],projects:Array.isArray(raw.projects)?raw.projects:[],notes:Array.isArray(raw.notes)?raw.notes:[]}; } catch { state = {jobs:[],projects:[],notes:[]}; } seedCurrentJobs(); }
-function save() { try { localStorage.setItem(key(),JSON.stringify(state)); queueMicrotask(()=>{if(typeof refreshSeasonMap==='function')refreshSeasonMap();}); return true; } catch { alert('Your browser could not save this change. Export a backup before closing.'); return false; } }
+let workspaceReadError='';
+const unreadableWorkspace='Saved workspace could not be read. Saving and export are paused to protect it. Keep this browser’s data and retry loading.';
+function storedWorkspace(){
+ const value=localStorage.getItem(key()),raw=value===null?{}:JSON.parse(value);
+ if(!raw||typeof raw!=='object'||Array.isArray(raw)||['jobs','projects','notes'].some(k=>k in raw&&!Array.isArray(raw[k])))throw Error('Invalid workspace');
+ return {...raw,jobs:raw.jobs||[],projects:raw.projects||[],notes:raw.notes||[]};
+}
+function read(){
+ try{state=storedWorkspace();workspaceReadError='';}
+ catch{state={jobs:[],projects:[],notes:[]};workspaceReadError=unreadableWorkspace;return false;}
+ seedCurrentJobs();return true;
+}
+function workspaceAvailable(){
+ // A failed read may have supplied empty fallback state: never save that on retry.
+ if(workspaceReadError)return false;
+ try{storedWorkspace();return true;}
+ catch{workspaceReadError=unreadableWorkspace;return false;}
+}
+function save(){
+ if(!workspaceAvailable()){alert(workspaceReadError);return false;}
+ try{localStorage.setItem(key(),JSON.stringify(state));queueMicrotask(()=>{if(typeof refreshSeasonMap==='function')refreshSeasonMap();});return true;}
+ catch{alert('Your browser could not save this change. The previous saved workspace is unchanged. Keep this page open and retry.');return false;}
+}
 function gardenSeason(date=new Date()){
  const parts=new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/Dublin',year:'numeric',month:'numeric'}).formatToParts(date);
  const month=Number(parts.find(p=>p.type==='month').value),year=Number(parts.find(p=>p.type==='year').value);
@@ -76,7 +97,8 @@ reducedMotion.addEventListener('change',()=>{if(reducedMotion.matches)screenAnim
 launch.onclick=()=>open();loginLink.onclick=()=>open();
 function render(){
 const openJobs=currentJobs(), planned=state.projects.reduce((n,p)=>n+Number(p.budget||0),0), spent=state.projects.reduce((n,p)=>n+Number(p.spent||0),0);
-root.innerHTML=`<header><div><small>GARDENDEX / HOGAN GARDEN</small><h1 tabindex="-1">Your landscaping companion</h1><span style="color:#cfdbc5">Plan the space. Care for what grows.</span></div><button id="ld-close">Back to garden</button></header><div class="ld-wrap"><nav aria-label="Landscaping workspace">${[['overview','Today'],['jobs','Jobs & care'],['projects','Projects'],['materials','Materials'],['backup','Backup']].map(([id,name])=>`<button data-tab="${id}" aria-selected="${tab===id}">${name}</button>`).join('')}</nav><div id="ld-content"></div><footer class="ld-muted">${owner==='guest'?'Guest workspace':'Signed-in workspace'} · Jobs, budgets and notes save in this browser only. Plant records stay in your existing garden database. Export a backup to move this workspace to another device.</footer></div>`;
+root.innerHTML=`<header><div><small>GARDENDEX / HOGAN GARDEN</small><h1 tabindex="-1">Your landscaping companion</h1><span style="color:#cfdbc5">Plan the space. Care for what grows.</span></div><button id="ld-close">Back to garden</button></header>${workspaceReadError?`<p class="ld-alert" role="alert">${esc(workspaceReadError)} <button id="ld-storage-retry">Retry loading</button></p>`:''}<div class="ld-wrap"><nav aria-label="Landscaping workspace">${[['overview','Today'],['jobs','Jobs & care'],['projects','Projects'],['materials','Materials'],['backup','Backup']].map(([id,name])=>`<button data-tab="${id}" aria-selected="${tab===id}">${name}</button>`).join('')}</nav><div id="ld-content"></div><footer class="ld-muted">${owner==='guest'?'Guest workspace':'Signed-in workspace'} · Jobs, budgets and notes save in this browser only. Plant records stay in your existing garden database. Export a backup to move this workspace to another device.</footer></div>`;
+if($('ld-storage-retry'))$('ld-storage-retry').onclick=()=>{read();render();};
 $('ld-close').onclick=closeWorkspace;root.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{tab=b.dataset.tab;render();});
 const content=$('ld-content');
 const order=['overview','jobs','projects','materials','backup'];
@@ -107,8 +129,24 @@ $('ld-calc').onsubmit=e=>{e.preventDefault();const area=Number($('ld-length').va
 }
 if(tab==='backup'){
 content.innerHTML=`<div class="ld-card"><h2>Keep your plans safe</h2><p>Download jobs, projects and plant notes from this browser. Importing replaces the current workspace after confirmation. Existing Supabase plant records are separate.</p><div class="ld-actions"><button id="ld-export" class="primary">Export workspace</button><button id="ld-import-button">Import backup</button><input id="ld-import" type="file" accept="application/json,.json" hidden></div><p id="ld-import-message" aria-live="polite"></p></div>`;
-$('ld-export').onclick=()=>{const url=URL.createObjectURL(new Blob([JSON.stringify({app:'GardenDex',version:1,...state},null,2)],{type:'application/json'})),a=document.createElement('a');a.href=url;a.download='GardenDex-workspace-'+today()+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);};
-$('ld-import-button').onclick=()=>$('ld-import').click();$('ld-import').onchange=async e=>{try{const file=e.target.files[0];if(!file)return;if(file.size>5e6)throw Error('Backup is too large.');const data=JSON.parse(await file.text());if(data.app!=='GardenDex'||data.version!==1||!['jobs','projects','notes'].every(k=>Array.isArray(data[k]))||!data.jobs.every(j=>typeof j.id==='string'&&typeof j.title==='string'&&typeof j.zone==='string'&&typeof j.done==='boolean')||!data.projects.every(p=>typeof p.id==='string'&&typeof p.title==='string'&&typeof p.zone==='string'&&Number.isFinite(p.budget)&&p.budget>=0&&Number.isFinite(p.spent)&&p.spent>=0)||!data.notes.every(n=>typeof n.plantId==='string'&&typeof n.text==='string'&&typeof n.date==='string'))throw Error('This is not a valid GardenDex workspace backup.');if(!confirm('Replace this browser’s jobs, projects and notes with this backup?'))return;state={jobs:data.jobs,projects:data.projects,notes:data.notes};save();$('ld-import-message').textContent='Backup imported.';}catch(err){$('ld-import-message').textContent=err.message;}};
+$('ld-export').onclick=()=>{if(!workspaceAvailable()){alert(workspaceReadError);return;}const url=URL.createObjectURL(new Blob([JSON.stringify({app:'GardenDex',version:1,...state},null,2)],{type:'application/json'})),a=document.createElement('a');a.href=url;a.download='GardenDex-workspace-'+today()+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);};
+$('ld-import-button').onclick=()=>$('ld-import').click();
+$('ld-import').onchange=async e=>{
+ const importKey=key(),feedback=$('ld-import-message');
+ const changedWorkspace='Workspace changed while reading the backup. Nothing was imported. Choose the backup again for the current workspace.';
+ try{
+  const file=e.target.files[0];if(!file)return;
+  if(file.size>5e6)throw Error('Backup is too large.');
+  const text=await file.text();
+  if(key()!==importKey)throw Error(changedWorkspace);
+  const data=JSON.parse(text);
+  if(data.app!=='GardenDex'||data.version!==1||!['jobs','projects','notes'].every(k=>Array.isArray(data[k]))||!data.jobs.every(j=>typeof j.id==='string'&&typeof j.title==='string'&&typeof j.zone==='string'&&typeof j.done==='boolean')||!data.projects.every(p=>typeof p.id==='string'&&typeof p.title==='string'&&typeof p.zone==='string'&&Number.isFinite(p.budget)&&p.budget>=0&&Number.isFinite(p.spent)&&p.spent>=0)||!data.notes.every(n=>typeof n.plantId==='string'&&typeof n.text==='string'&&typeof n.date==='string'))throw Error('This is not a valid GardenDex workspace backup.');
+  if(!confirm('Replace this browser’s jobs, projects and notes with this backup?'))return;
+  if(key()!==importKey)throw Error(changedWorkspace);
+  state={...data,jobs:data.jobs,projects:data.projects,notes:data.notes};
+  feedback.textContent=save()?'Backup imported.':'Backup not imported; the previous saved workspace is unchanged.';
+ }catch(err){if(key()!==importKey)alert(changedWorkspace);else feedback.textContent=err.message;}
+};
 }
 root.querySelectorAll('[data-current-job]').forEach(el=>el.onchange=()=>{state.jobs.find(j=>j.id===el.dataset.currentJob).done=el.checked;save();render();refreshSeasonMap();});
 root.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{tab=b.dataset.go;render();});
