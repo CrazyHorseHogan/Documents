@@ -299,3 +299,15 @@ Verified: syntax checks for all root/test JS, sixteen Node suites and `git diff 
 Blocked/unverified: system Chromium wrapper exists, but its browser binary and Playwright's Chromium binary are absent (checked this run). No visual, signed-in garden/live Supabase, Safari/touch or saved-reload verification. This guards curve command generation, not all malformed-feature editing/quantity paths; invalid-route recovery feedback still needs review. No live records changed, merge or deployment.
 
 Next: authorized survey/plant comparison and Safari touch editing; then phone-scale label readability and invalid-feature feedback. Existing row/group persistence and displaced-workspace backup recovery remain pending. Keep the basic plan and separate illustrative section views.
+
+## 2026-12-07 — Guard saved-feature coordinate transforms
+
+Inspected main `4f0c31a`, open drafts #2–#4, notes and applicable instructions; no AGENTS.md in checkout/ancestors. Continued relevant geometry/data-preservation work on existing draft PR #4 (no review comments), without duplicating #3's pointer-navigation fix or #2's standalone prototype.
+
+Move and offset-copy arithmetic could concatenate saved numeric strings. Move/copy/mirror now validate the whole source point list and operate on numeric copies with additional point fields retained. Missing, empty or invalid coordinate lists are refused with a message and no write; existing zone-bound checks remain. Copy/mirror preserve their originals; an explicit move updates only the intended coordinates. Script version refreshed. No new UI panels, inferred dimensions, live-data/schema writes or persistence format changes.
+
+Verified: syntax checks for all root/test JS, sixteen Node suites and `git diff --check`. Expanded actual transform/click-handler fixtures cover numeric and padded-string inputs, exact copy/mirror/move results, retained nested metadata, unchanged originals, invalid first/later points, no invalid/outside-zone writes and the real containment guard. Pre-change code fails the numeric-string copy regression. These are synthetic Node/storage/event tests, not browser or actual-survey verification.
+
+Blocked/unverified: system Chromium wrapper exists, but its browser binary and Playwright's Chromium binary are absent (checked this run). No visual, signed-in garden/live Supabase, Safari/touch or saved-reload verification. This guards transform inputs, not all malformed-feature rendering/edit-panel/quantity paths. Before merge, verify move/copy/mirror and reload on a disposable signed-in plan; retain #3's navigation API when reviewing together. No live records changed, merge or deployment.
+
+Next: authorized survey/plant comparison and Safari touch editing; then phone-scale labels and malformed-feature feedback. Existing row/group persistence and displaced-workspace backup recovery remain pending. Keep the basic plan and separate illustrative section views.

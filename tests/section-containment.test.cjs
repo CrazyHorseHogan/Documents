@@ -32,6 +32,7 @@ const map={querySelector:()=>throwing,addEventListener:(_,cb)=>{click=cb;},getSc
 context.$=()=>map;context.mode='move';context.selectedId='test';context.points=[];
 context.read=()=>({features:[{id:'test',points:[{x:50,y:50},{x:60,y:60}]}]});
 context.save=()=>{writes++;return true;};context.message=()=>{};context.draw=()=>{};context.renderControls=()=>{};
+vm.runInContext(source.slice(source.indexOf('function editablePoints('),source.indexOf('function duplicate(id)')),context);
 const listenerStart=source.indexOf("$('garden-map')?.addEventListener('click'");
 vm.runInContext(source.slice(listenerStart,source.indexOf('function finish()',listenerStart)),context);
 const event=(x,y)=>({clientX:x,clientY:y,preventDefault(){},stopImmediatePropagation(){}});
